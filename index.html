@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="author" content="Solomon Oluwadunsin Falabake">
+  <meta name="description" content="Jet A-1 Daily Fuel Report Generator for 301 HAG Lagos — automates fuel stock reconciliation and formats consistent WhatsApp evening updates.">
+  <title>Jet A-1 Daily Report Generator | 301 HAG Lagos</title>
+  <link rel="stylesheet" href="css/styles.css">
+  <script type="module" src="js/main.js"></script>
+  <script src="js/lastmodified.js" defer></script>
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-inner">
+      <div>
+        <h1>Jet A-1 Daily Report Generator</h1>
+        <p class="subtitle">301 HAG Lagos &bull; Automated Stock Reconciliation &amp; WhatsApp Formatter</p>
+      </div>
+      <div class="header-actions">
+        <button type="button" id="carryoverBtn" class="btn btn-secondary">Load Yesterday's Closing</button>
+        <button type="button" id="resetBtn" class="btn btn-ghost">Reset Form</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <!-- Left Column: Data Entry Form -->
+    <section class="panel form-panel" aria-label="Daily Fuel Input Form">
+      <div class="preset-bar">
+        <span>Verify with sample templates:</span>
+        <button type="button" class="chip" data-preset="noFueling">13 Dec (No Fueling)</button>
+        <button type="button" class="chip" data-preset="fueling">16 Dec (Fueling)</button>
+        <button type="button" class="chip" data-preset="waterCheck">30 Nov (Water Check)</button>
+        <button type="button" class="chip" data-preset="allocation">23 Oct (Vendor Alloc.)</button>
+      </div>
+
+      <form id="reportForm" novalidate>
+        <!-- Report Metadata -->
+        <fieldset>
+          <legend>Report Details</legend>
+          <div class="grid-3">
+            <label>
+              Report Date
+              <input type="date" id="reportDate" required>
+            </label>
+            <label>
+              Greeting
+              <input type="text" id="greeting" value="Evening sir.">
+            </label>
+            <label>
+              Closing Sign-off
+              <input type="text" id="closingText" value="Grateful sir.">
+            </label>
+          </div>
+          <div class="grid-3">
+            <label>
+              Unit
+              <input type="text" id="unitName" value="301 HAG Lagos">
+            </label>
+            <label>
+              Fuel Type
+              <input type="text" id="fuelType" value="JET A-1">
+            </label>
+            <label>
+              Capacity of Tanks
+              <input type="text" id="tankCapacity" value="Nil" placeholder="Nil">
+            </label>
+          </div>
+        </fieldset>
+
+        <!-- Opening Balances -->
+        <fieldset>
+          <legend>2. Opening Balance (Liters)</legend>
+          <div class="grid-2">
+            <label>
+              Unit Bowser Bal (L)
+              <input type="number" id="openingBowser" min="0" step="1" value="0">
+            </label>
+            <label>
+              Lubcon Bal (L)
+              <input type="number" id="openingLubcon" min="0" step="1" value="0">
+            </label>
+            <label>
+              Octavus Bal (L)
+              <input type="number" id="openingOctavus" min="0" step="1" value="0">
+            </label>
+            <label>
+              Airfield Bal (L)
+              <input type="number" id="openingAirfield" min="0" step="1" value="0">
+            </label>
+          </div>
+          <p class="computed-note">Total Opening Stock: <strong id="calcTotalOpening">0L</strong></p>
+        </fieldset>
+
+        <!-- Vendor Allocation -->
+        <fieldset>
+          <legend>3. Received from Vendor (New Allocation)</legend>
+          <label class="toggle-row">
+            <input type="checkbox" id="hasAllocation">
+            <span>New vendor allocation received today</span>
+          </label>
+          <div id="allocationFields" class="conditional-block hidden">
+            <div class="grid-2">
+              <label>
+                Allocated Quantity (L)
+                <input type="number" id="allocationQty" min="0" step="1" value="0">
+              </label>
+              <label>
+                Vendor Account to Credit
+                <select id="allocationAccount">
+                  <option value="lubcon">Lubcon</option>
+                  <option value="octavus">Octavus</option>
+                  <option value="airfield">Airfield</option>
+                  <option value="bowser">Direct to Unit Bowser</option>
+                </select>
+              </label>
+              <label>
+                Vendor Full Name
+                <input type="text" id="allocationVendorName" value="Lubcon Aero Ltd" placeholder="e.g. Lubcon Aero Ltd">
+              </label>
+              <label>
+                Signal Reference (REF)
+                <input type="text" id="allocationRef" placeholder="e.g. LOG/442">
+              </label>
+              <label>
+                Date-Time Group (DTG)
+                <input type="text" id="allocationDtg" placeholder="e.g. 231712 A Oct 26">
+              </label>
+              <label>
+                Initial Offset Already Received (L)
+                <input type="number" id="initialOffsetQty" min="0" step="1" value="0">
+              </label>
+            </div>
+            <p class="field-hint">If an initial draw was already taken before the allocation arrived, enter it above to deduct from the vendor balance and add the <code>NB:</code> line automatically.</p>
+          </div>
+        </fieldset>
+
+        <!-- Bowser Collection from Vendor -->
+        <fieldset>
+          <legend>Bowser Fuel Collection (Drawn in Bits from Vendor)</legend>
+          <div class="grid-3">
+            <label>
+              Drawn from Lubcon (L)
+              <input type="number" id="drawnFromLubcon" min="0" step="1" value="0">
+            </label>
+            <label>
+              Drawn from Octavus (L)
+              <input type="number" id="drawnFromOctavus" min="0" step="1" value="0">
+            </label>
+            <label>
+              Drawn from Airfield (L)
+              <input type="number" id="drawnFromAirfield" min="0" step="1" value="0">
+            </label>
+          </div>
+          <p class="field-hint">Moves fuel from the vendor balance into the Unit Bowser without changing Total Stock.</p>
+        </fieldset>
+
+        <!-- Fueling & Receiving Aircraft -->
+        <fieldset>
+          <legend>4 &amp; 5. Fueling &amp; Receiving Aircraft</legend>
+          <div id="fuelingList" class="fueling-list"></div>
+          <button type="button" id="addFuelingBtn" class="btn btn-secondary btn-sm">+ Add Aircraft Fueling</button>
+          <p class="computed-note">Total Consumption of the Day: <strong id="calcConsumption">Nil</strong></p>
+        </fieldset>
+
+        <!-- End-of-Month Water Check -->
+        <fieldset>
+          <legend>End-of-Month Water Check</legend>
+          <label class="toggle-row">
+            <input type="checkbox" id="hasWaterCheck">
+            <span>Include End-of-Month accumulated losses</span>
+          </label>
+          <div id="waterCheckFields" class="conditional-block hidden">
+            <div class="grid-2">
+              <label>
+                Accumulated Losses (L)
+                <input type="number" id="waterCheckLoss" min="0" step="1" value="0">
+              </label>
+              <label>
+                Month Label (auto-filled from date)
+                <input type="text" id="waterCheckMonth" placeholder="e.g. Nov 26">
+              </label>
+            </div>
+          </div>
+        </fieldset>
+
+        <!-- Dead Stock, Re-order & Bowsers -->
+        <fieldset>
+          <legend>6–9. Dead Stock, Re-order &amp; Bowsers</legend>
+          <div class="grid-2">
+            <label>
+              Dead Stock Mercedes (L)
+              <input type="number" id="deadStockMercedes" min="0" step="1" value="2000">
+            </label>
+            <label>
+              Dead Stock Volvo (L)
+              <input type="number" id="deadStockVolvo" min="0" step="1" value="1000">
+            </label>
+            <label>
+              Re-order Level (L)
+              <input type="number" id="reorderLevel" min="0" step="1" value="100000">
+            </label>
+            <label>
+              Dues In
+              <input type="text" id="duesIn" value="Nil.">
+            </label>
+          </div>
+          <div class="grid-2">
+            <label>
+              Actros Mercedes Benz (33,000L)
+              <select id="bowserMercedesStatus">
+                <option value="(S)" selected>Serviceable (S)</option>
+                <option value="(U/S)">Unserviceable (U/S)</option>
+              </select>
+            </label>
+            <label>
+              Volvo (10,000L)
+              <select id="bowserVolvoStatus">
+                <option value="(S)" selected>Serviceable (S)</option>
+                <option value="(U/S)">Unserviceable (U/S)</option>
+              </select>
+            </label>
+          </div>
+        </fieldset>
+      </form>
+    </section>
+
+    <!-- Right Column: Live WhatsApp Preview & Saved History -->
+    <section class="panel preview-panel" aria-label="WhatsApp Report Preview">
+      <div class="summary-strip" id="summaryStrip">
+        <div class="stat">
+          <span>Unit Bowser</span>
+          <strong id="statBowser">0L</strong>
+        </div>
+        <div class="stat">
+          <span>Lubcon Bal</span>
+          <strong id="statLubcon">0L</strong>
+        </div>
+        <div class="stat">
+          <span>Total Stock</span>
+          <strong id="statTotal">0L</strong>
+        </div>
+      </div>
+
+      <div id="alertBox" class="alert-box hidden" role="alert"></div>
+
+      <div class="whatsapp-card">
+        <div class="whatsapp-header">
+          <span>WhatsApp Live Preview</span>
+          <span class="badge" id="reportTypeBadge">Standard Update</span>
+        </div>
+        <pre id="reportOutput" class="whatsapp-body"></pre>
+      </div>
+
+      <div class="action-bar">
+        <button type="button" id="copyBtn" class="btn btn-primary">Copy for WhatsApp</button>
+        <button type="button" id="whatsappBtn" class="btn btn-whatsapp">Open in WhatsApp</button>
+        <button type="button" id="saveHistoryBtn" class="btn btn-secondary">Save Report</button>
+      </div>
+      <p id="statusToast" class="status-toast" aria-live="polite"></p>
+
+      <div class="history-section">
+        <div class="history-header">
+          <h2>Saved Report Log</h2>
+          <button type="button" id="exportBtn" class="btn btn-ghost btn-sm">Export JSON</button>
+        </div>
+        <ul id="historyList" class="history-list">
+          <li class="empty-history">No saved reports yet. Save today's update to enable next-day carryover.</li>
+        </ul>
+      </div>
+    </section>
+  </main>
+
+  <footer class="app-footer">
+    <p>&copy; <span id="currentYear"></span> Solomon Oluwadunsin Falabake | Jet A-1 Daily Report Generator</p>
+    <p id="lastModified"></p>
+  </footer>
+</body>
+</html>
