@@ -1,5 +1,5 @@
 import { calculateFuelReport } from './calculator.js';
-import { formatWhatsAppReport, formatMonthShort } from './formatter.js';
+import {formatWhatsAppReport,formatComdReport,formatMonthShort,} from './formatter.js';
 import {
   loadHistory,
   saveReportToHistory,
@@ -90,6 +90,7 @@ const PRESETS = {
 };
 
 const el = (id) => document.getElementById(id);
+let activeTab = 'hq';
 
 function todayIso() {
   const now = new Date();
@@ -230,7 +231,10 @@ function updateBadge(data, calc) {
 function updatePreview() {
   const data = readFormData();
   const calc = calculateFuelReport(data);
-  const reportText = formatWhatsAppReport(data, calc);
+  const reportText =
+    activeTab === 'comd'
+      ? formatComdReport(data, calc)
+      : formatWhatsAppReport(data, calc);
 
   el('calcTotalOpening').textContent = `${calc.totalOpening.toLocaleString('en-US')}L`;
   el('calcConsumption').textContent =
@@ -238,9 +242,18 @@ function updatePreview() {
       ? `${calc.totalConsumption.toLocaleString('en-US')}L`
       : 'Nil';
 
-  el('statBowser').textContent = `${calc.closingBowserNet.toLocaleString('en-US')}L`;
+  const bowserDisplay =
+    activeTab === 'comd' ? calc.grossClosingBowser : calc.closingBowserNet;
+  el('statBowser').textContent = `${bowserDisplay.toLocaleString('en-US')}L`;
   el('statLubcon').textContent = `${calc.closingLubcon.toLocaleString('en-US')}L`;
   el('statTotal').textContent = `${calc.totalClosing.toLocaleString('en-US')}L`;
+
+  el('previewTitle').textContent =
+    activeTab === 'comd'
+      ? 'WhatsApp Preview — Comd Report'
+      : 'WhatsApp Preview — HQ Report';
+  el('copyBtn').textContent =
+    activeTab === 'comd' ? 'Copy Comd Report' : 'Copy HQ Report';
 
   const alertBox = el('alertBox');
   if (calc.errors.length > 0) {
@@ -342,6 +355,18 @@ function init() {
         showToast(`Loaded sample: ${btn.textContent}`);
       }
     });
+
+document.querySelectorAll('.tab-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      activeTab = btn.dataset.tab;
+      document.querySelectorAll('.tab-btn').forEach((b) => {
+        const isSelected = b.dataset.tab === activeTab;
+        b.classList.toggle('active', isSelected);
+        b.setAttribute('aria-selected', String(isSelected));
+      });
+      updatePreview();
+    });
+  });
   });
 
   el('copyBtn').addEventListener('click', async () => {

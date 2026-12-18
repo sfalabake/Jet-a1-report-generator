@@ -122,3 +122,93 @@ export function formatWhatsAppReport(data, calc) {
 
   return lines.join('\n');
 }
+
+export function formatComdReport(data, calc) {
+  const dateStr = formatReportDate(data.reportDate);
+  const greeting = (data.greeting || 'Evening sir.').trim();
+  const closingText = (data.closingText || 'Grateful sir.').trim();
+  const duesIn = (data.duesIn || 'Nil').trim().replace(/\.$/, '');
+
+  // Item 5: Total Qty issued (+ aircraft lines without pilot name)
+  let issuedSection = `5. *Total Qty issued* = ${fmtLiters(calc.totalConsumption)}`;
+  if (calc.validFuelings.length > 0) {
+    const fuelingLines = calc.validFuelings.map((item, idx) => {
+      const letter = String.fromCharCode(97 + idx);
+      const aircraft = item.aircraft.trim() || 'Aircraft';
+      const liters = fmtLiters(Number(item.liters));
+      return `       ${letter}. ${aircraft} = ${liters}`;
+    });
+    issuedSection += `\n\n${fuelingLines.join('\n')}`;
+  }
+
+  // Conditional notes between Item 5 and Item 6
+  const notes = [];
+
+  if (calc.drawnFromLubcon > 0) {
+    notes.push(
+      `Note: QTY ${calc.drawnFromLubcon.toLocaleString('en-US')}L received from Lubcon into own Bowser`
+    );
+  }
+  if (calc.drawnFromOctavus > 0) {
+    notes.push(
+      `Note: QTY ${calc.drawnFromOctavus.toLocaleString('en-US')}L received from Octavus into own Bowser`
+    );
+  }
+  if (calc.drawnFromAirfield > 0) {
+    notes.push(
+      `Note: QTY ${calc.drawnFromAirfield.toLocaleString('en-US')}L received from Airfield into own Bowser`
+    );
+  }
+
+  if (data.hasAllocation && calc.allocationQty > 0) {
+    const parts = [
+      `Qty ${calc.allocationQty.toLocaleString('en-US')}L Allocated through`,
+      (data.allocationVendorName || 'Vendor').trim(),
+      data.allocationRef?.trim() ? `REF ${data.allocationRef.trim()}` : '',
+      data.allocationDtg?.trim() ? `DTG ${data.allocationDtg.trim()}` : '',
+    ].filter(Boolean);
+    notes.push(`NOTE: ${parts.join(' ')}`);
+  }
+
+  if (data.hasWaterCheck && calc.waterCheckLoss > 0) {
+    const monthLabel =
+      (data.waterCheckMonth || '').trim() || formatMonthShort(data.reportDate);
+    notes.push(
+      `NOTE: Accumulated losses for the month of ${monthLabel} is ${calc.waterCheckLoss.toLocaleString('en-US')}L`
+    );
+  }
+
+  const notesBlock = notes.length > 0 ? `\n\n${notes.join('\n')}` : '';
+
+  const lines = [
+    greeting,
+    '',
+    `*JET A-1 STOCK BAL - ${dateStr}*`,
+    '',
+    `1. *Opening Stock Balance in Bowser* = ${fmtLiters(calc.openingBowser)}`,
+    '',
+    `2. *Opening Stock Balance at Lubcon* = ${fmtLiters(calc.openingLubcon)}`,
+    '',
+    `3. *Opening Stock Balance at Octavus:* ${fmtLiters(calc.openingOctavus)}`,
+    '',
+    `4. *Total Opening Stock Balance* = ${fmtLiters(calc.totalOpening)}`,
+    '',
+    `${issuedSection}${notesBlock}`,
+    '',
+    `6. *Bal in Bowser:* = ${fmtLiters(calc.grossClosingBowser)}`,
+    '',
+    `7. *Lubcon Bal* = ${fmtLiters(calc.closingLubcon)}`,
+    '',
+    `8. *Airfield Bal:* ${fmtLiters(calc.closingAirfield)}`,
+    '',
+    `9. *Octavus Bal:* ${fmtLiters(calc.closingOctavus)}`,
+    '',
+    `10. *Dues In:* ${duesIn}`,
+    '',
+    `11. *Total Closing Stock Balance* = ${fmtLiters(calc.totalClosing)}`,
+    '',
+    closingText,
+  ];
+
+  return lines.join('\n');
+}

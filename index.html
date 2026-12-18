@@ -245,16 +245,21 @@
 
       <div id="alertBox" class="alert-box hidden" role="alert"></div>
 
+      <div class="report-tabs" role="tablist" aria-label="Report Format">
+        <button type="button" class="tab-btn active" data-tab="hq" role="tab" aria-selected="true">HQ Report (Detailed)</button>
+        <button type="button" class="tab-btn" data-tab="comd" role="tab" aria-selected="false">Comd Report (Summary)</button>
+      </div>
+
       <div class="whatsapp-card">
         <div class="whatsapp-header">
-          <span>WhatsApp Live Preview</span>
+          <span id="previewTitle">WhatsApp Preview &mdash; HQ Report</span>
           <span class="badge" id="reportTypeBadge">Standard Update</span>
         </div>
         <pre id="reportOutput" class="whatsapp-body"></pre>
       </div>
 
       <div class="action-bar">
-        <button type="button" id="copyBtn" class="btn btn-primary">Copy for WhatsApp</button>
+        <button type="button" id="copyBtn" class="btn btn-primary">Copy HQ Report</button>
         <button type="button" id="whatsappBtn" class="btn btn-whatsapp">Open in WhatsApp</button>
         <button type="button" id="saveHistoryBtn" class="btn btn-secondary">Save Report</button>
       </div>

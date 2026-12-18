@@ -88,6 +88,9 @@ export function calculateFuelReport(data) {
     totalOpening,
     allocationQty,
     initialOffsetQty,
+    drawnFromLubcon,
+    drawnFromOctavus,
+    drawnFromAirfield,
     totalConsumption,
     validFuelings,
     waterCheckLoss,
@@ -97,7 +100,7 @@ export function calculateFuelReport(data) {
     closingOctavus,
     closingAirfield,
     closingBowserNet,
-    grossClosingBowser, // Used as next day's Opening Unit Bowser Bal
+    grossClosingBowser,
     totalClosing,
     reorderLevel,
     warnings,
